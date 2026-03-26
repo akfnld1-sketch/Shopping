@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 PICK — 지금 가장 많이 팔리는 상품</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== CSS 변수 ===== */
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --card: #1e1e1e;
+      --border: #2a2a2a;
+      --accent: #ff4500;       /* 핫 오렌지 - 쿠팡 */
+      --accent2: #00c896;      /* 민트 - 쇼핑커넥터 */
+      --text: #f0f0f0;
+      --muted: #888;
+      --gold: #ffd700;
+      --radius: 16px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    /* ===== 리셋 ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== 헤더 ===== */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 26px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .logo span { color: var(--text); }
+    .header-badge {
+      font-size: 11px;
+      background: var(--accent);
+      color: white;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 700;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* ===== 히어로 배너 ===== */
+    .hero {
+      background: linear-gradient(135deg, #1a0800 0%, #0d0d0d 50%, #001a12 100%);
+      padding: 32px 20px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -60px; left: 50%;
+      transform: translateX(-50%);
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(255,69,0,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .hero-main {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(32px, 8vw, 52px);
+      letter-spacing: 1px;
+      line-height: 1.05;
+      margin-bottom: 10px;
+    }
+    .hero-main em {
+      color: var(--accent);
+      font-style: normal;
+    }
+    .hero-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .live-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,69,0,0.12);
+      border: 1px solid rgba(255,69,0,0.3);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .live-dot {
+      width: 7px; height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink {
+      0%,100% { opacity: 1; } 50% { opacity: 0; }
+    }
+
+    /* ===== 카테고리 탭 ===== */
+    .category-wrap {
+      padding: 16px 20px 0;
+      position: sticky;
+      top: 57px;
+      z-index: 90;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .category-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .category-scroll::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      border-radius: 24px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .cat-btn:hover { border-color: var(--accent); color: var(--text); }
+    .cat-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+      box-shadow: 0 0 16px rgba(255,69,0,0.4);
+    }
+
+    /* ===== 정렬 바 ===== */
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sort-bar::-webkit-scrollbar { display: none; }
+    .sort-label { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .sort-btn {
+      flex-shrink: 0;
+      padding: 5px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .sort-btn.active, .sort-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ===== 섹션 ===== */
+    .section { padding: 0 20px 20px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-top: 8px;
+    }
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+    .badge-coupang {
+      background: rgba(255,69,0,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(255,69,0,0.3);
+    }
+    .badge-connector {
+      background: rgba(0,200,150,0.12);
+      color: var(--accent2);
+      border: 1px solid rgba(0,200,150,0.25);
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .section-count { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+    /* ===== 상품 그리드 ===== */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 600px) {
+      .products-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .products-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 1200px) {
+      .products-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    /* ===== 상품 카드 ===== */
+    .product-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-decoration: none;
+      color: inherit;
+    }
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+      border-color: var(--accent);
+    }
+    .product-card.connector:hover { border-color: var(--accent2); }
+
+    /* 썸네일 */
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 100%; /* 1:1 비율 */
+      background: #252525;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+    .product-card:hover .thumb-wrap img { transform: scale(1.06); }
+
+    /* 랭크 뱃지 */
+    .rank-badge {
+      position: absolute;
+      top: 8px; left: 8px;
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 15px;
+      z-index: 2;
+    }
+    .rank-1 { background: #ffd700; color: #000; }
+    .rank-2 { background: #c0c0c0; color: #000; }
+    .rank-3 { background: #cd7f32; color: #fff; }
+    .rank-other { background: rgba(0,0,0,0.65); color: var(--text); font-size: 12px; }
+
+    /* BEST 뱃지 */
+    .best-badge {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: var(--accent);
+      color: white;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.5px;
+      z-index: 2;
+    }
+    .best-badge.hot { background: #e91e63; }
+    .best-badge.new { background: #2196f3; }
+
+    /* 할인율 오버레이 */
+    .discount-overlay {
+      position: absolute;
+      bottom: 8px; left: 8px;
+      background: rgba(255,69,0,0.92);
+      color: white;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      z-index: 2;
+    }
+
+    /* 카드 바디 */
+    .card-body {
+      padding: 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .product-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 8px;
+      flex: 1;
+    }
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .price-original {
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .price-sale {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+    .price-sale.connector { color: var(--accent2); }
+
+    /* 평점 */
+    .rating-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .stars { color: var(--gold); font-size: 11px; letter-spacing: -1px; }
+    .rating-num { font-size: 11px; color: var(--muted); }
+
+    /* 구매 버튼 */
+    .buy-btn {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: background 0.18s, transform 0.12s;
+      letter-spacing: 0.3px;
+    }
+    .buy-btn:hover { background: #ff5a1f; transform: scale(1.02); }
+    .buy-btn.connector-btn {
+      background: var(--accent2);
+    }
+    .buy-btn.connector-btn:hover { background: #00e0ab; }
+
+    /* 구분선 */
+    .platform-divider {
+      margin: 10px 20px 24px;
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ===== 오늘의 추천 (가로 스크롤 featured) ===== */
+    .featured-section { padding: 0 0 4px; }
+    .featured-label {
+      padding: 20px 20px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .featured-label .icon { font-size: 18px; }
+    .featured-label strong { font-size: 15px; font-weight: 800; }
+    .featured-label span { font-size: 12px; color: var(--muted); }
+    .featured-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 0 20px 16px;
+      scrollbar-width: none;
+    }
+    .featured-scroll::-webkit-scrollbar { display: none; }
+    .featured-card {
+      flex-shrink: 0;
+      width: 200px;
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .featured-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+    }
+    .featured-img {
+      width: 100%; height: 150px;
+      object-fit: cover;
+      background: #252525;
+      display: block;
+    }
+    .featured-body { padding: 10px; }
+    .featured-body .name {
+      font-size: 12px; font-weight: 600;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      line-height: 1.4; margin-bottom: 6px;
+    }
+    .featured-body .price { font-size: 15px; font-weight: 900; color: var(--gold); }
+    .featured-body .sub { font-size: 11px; color: var(--muted); }
+
+    /* ===== 로딩 스켈레톤 ===== */
+    .skeleton {
+      background: linear-gradient(90deg, var(--card) 25%, #2a2a2a 50%, var(--card) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 10px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .skeleton-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .sk-img { width: 100%; padding-top: 100%; }
+    .sk-body { padding: 10px; }
+    .sk-line { height: 12px; margin-bottom: 8px; border-radius: 4px; }
+    .sk-line.short { width: 60%; }
+    .sk-line.medium { width: 80%; }
+    .sk-btn { height: 36px; border-radius: 10px; margin-top: 4px; }
+
+    /* ===== 통계 바 ===== */
+    .stats-bar {
+      display: flex;
+      gap: 0;
+      padding: 12px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .stat-item {
+      flex: 1; min-width: 80px;
+      text-align: center;
+      padding: 8px 12px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ===== 푸터 ===== */
+    footer {
+      margin-top: 40px;
+      padding: 24px 20px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    footer a { color: var(--muted); }
+
+    /* ===== 페이드인 ===== */
+    .fade-in {
+      animation: fadeIn 0.4s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .product-card { animation: fadeIn 0.35s ease both; }
+    .product-card:nth-child(1) { animation-delay: 0.02s; }
+    .product-card:nth-child(2) { animation-delay: 0.05s; }
+    .product-card:nth-child(3) { animation-delay: 0.08s; }
+    .product-card:nth-child(4) { animation-delay: 0.11s; }
+    .product-card:nth-child(5) { animation-delay: 0.14s; }
+    .product-card:nth-child(6) { animation-delay: 0.17s; }
+    .product-card:nth-child(7) { animation-delay: 0.20s; }
+    .product-card:nth-child(8) { animation-delay: 0.23s; }
+
+    /* ===== TOP 배너 탭 ===== */
+    .tabs-wrap {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      margin: 8px 20px 0;
+    }
+    .tab-btn {
+      flex: 1; padding: 11px 10px;
+      background: none; border: none;
+      color: var(--muted); font-size: 14px;
+      font-weight: 700; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; transition: color 0.18s;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-btn.active.c2 { color: var(--accent2); border-bottom-color: var(--accent2); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header>
+  <div class="logo">TODAY<span>PICK</span></div>
+  <div class="header-badge">🔥 실시간 인기</div>
+</header>
+
+<!-- 히어로 -->
+<div class="hero">
+  <div class="hero-title">✦ TRENDING NOW ✦</div>
+  <div class="hero-main">지금 가장 많이<br><em>팔리는 상품</em></div>
+  <div class="hero-sub">매시간 업데이트되는 실시간 베스트</div>
+  <div class="live-chip"><div class="live-dot"></div> LIVE 랭킹 업데이트 중</div>
+</div>
+
+<!-- 통계 바 -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num" id="totalCount">320</div>
+    <div class="stat-label">총 상품</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">2</div>
+    <div class="stat-label">플랫폼</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="discountCount">18</div>
+    <div class="stat-label">할인 상품</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">실시간</div>
+    <div class="stat-label">업데이트</div>
+  </div>
+</div>
+
+<!-- 카테고리 -->
+<div class="category-wrap">
+  <div class="category-scroll" id="categoryScroll">
+    <!-- 카테고리 버튼 JS로 생성 -->
+  </div>
+</div>
+
+<!-- 정렬 바 -->
+<div class="sort-bar">
+  <span class="sort-label">정렬:</span>
+  <button class="sort-btn active" data-sort="popular" onclick="setSort(this,'popular')">🔥 인기순</button>
+  <button class="sort-btn" data-sort="sales" onclick="setSort(this,'sales')">📦 판매량순</button>
+  <button class="sort-btn" data-sort="review" onclick="setSort(this,'review')">⭐ 리뷰순</button>
+  <button class="sort-btn" data-sort="price" onclick="setSort(this,'price')">💰 낮은가격</button>
+  <button class="sort-btn" data-sort="discount" onclick="setSort(this,'discount')">🏷️ 할인율</button>
+</div>
+
+<!-- 오늘의 추천 -->
+<div class="featured-section" id="featuredSection">
+  <div class="featured-label">
+    <span class="icon">⚡</span>
+    <strong>오늘의 추천</strong>
+    <span>에디터가 직접 고른 핫템</span>
+  </div>
+  <div class="featured-scroll" id="featuredScroll"></div>
+</div>
+
+<!-- 플랫폼 탭 -->
+<div class="tabs-wrap">
+  <button class="tab-btn active" onclick="switchTab(0,this)">🛒 쿠팡 BEST</button>
+  <button class="tab-btn c2" onclick="switchTab(1,this)">🏪 쇼핑커넥터</button>
+  <button class="tab-btn" onclick="switchTab(2,this)">📊 전체 보기</button>
+</div>
+
+<!-- 탭 패널 0: 쿠팡 -->
+<div class="tab-panel active" id="tab0">
+  <div class="section">
+    <div class="section-header">
+      <div class="platform-badge badge-coupang">COUPANG</div>
+      <div class="section-title">쿠팡 실시간 TOP 20</div>
+      <div class="section-count" id="coupangCount">20개</div>
+    </div>
+    <div class="products-grid" id="coupangGrid"></div>
+  </div>
+</div>
+
+<!-- 탭 패널 1: 쇼핑커넥터 -->
+<div class="tab-panel" id="tab1">
+  <div class="section">
+    <div class="section-header">
+      <div class="platform-badge badge-connector">CONNECTOR</div>
+      <div class="section-title">쇼핑커넥터 TOP 20</div>
+      <div class="section-count" id="connectorCount">20개</div>
+    </div>
+    <div class="products-grid" id="connectorGrid"></div>
+  </div>
+</div>
+
+<!-- 탭 패널 2: 전체 -->
+<div class="tab-panel" id="tab2">
+  <div class="section">
+    <div class="section-header">
+      <div class="platform-badge badge-coupang">COUPANG</div>
+      <div class="section-title">쿠팡 TOP 20</div>
+    </div>
+    <div class="products-grid" id="allCoupangGrid"></div>
+  </div>
+  <hr class="platform-divider" />
+  <div class="section">
+    <div class="section-header">
+      <div class="platform-badge badge-connector">CONNECTOR</div>
+      <div class="section-title">쇼핑커넥터 TOP 20</div>
+    </div>
+    <div class="products-grid" id="allConnectorGrid"></div>
+  </div>
+</div>
+
+<!-- 푸터 -->
+<footer>
+  <div>이 페이지의 상품 링크는 제휴 마케팅 링크입니다.</div>
+  <div>쿠팡 파트너스 / 쇼핑커넥터를 통해 수수료를 받을 수 있습니다.</div>
+  <div style="margin-top:8px; color: #555;">© 2025 TodayPick · <a href="#">개인정보처리방침</a></div>
+</footer>
+
+<script>
+/* ============================================================
+   ★ 설정 섹션 — 여기만 수정하면 됩니다 ★
+   ============================================================ */
+
+// 카테고리 목록 (이모지 + 라벨)
+const CATEGORIES = [
+  { id: 'all',        label: '🏆 전체' },
+  { id: 'electronic', label: '📱 전자제품' },
+  { id: 'beauty',     label: '💄 뷰티' },
+  { id: 'diet',       label: '🥗 다이어트' },
+  { id: 'health',     label: '💊 건강' },
+  { id: 'kitchen',    label: '🍳 주방/가전' },
+  { id: 'fashion',    label: '👗 패션' },
+  { id: 'sports',     label: '🏋️ 스포츠' },
+  { id: 'baby',       label: '🍼 유아' },
+  { id: 'pet',        label: '🐾 반려동물' },
+  { id: 'home',       label: '🏠 생활용품' },
+  { id: 'food',       label: '🛒 식품' },
+];
+
+/*
+  ★ 실제 API 연결 방법 ★
+  아래 fetchProducts() 함수에서 더미 데이터 대신 실제 API 호출로 교체하세요.
+
+  [쿠팡 파트너스]
+  - URL: https://api-gateway.coupang.com/v2/providers/affiliate_open_api/...
+  - 문서: https://developers.coupang.com/
+
+  [쇼핑커넥터]
+  - URL: https://shopping-connector.com/api/...
+  - 문서: 플랫폼별 API 문서 참조
+
+  연결 예시:
+  const res = await fetch('https://your-api-url/products?category='+category+'&sort='+sort, {
+    headers: { 'Authorization': 'Bearer YOUR_API_KEY' }
+  });
+  const data = await res.json();
+  return data.products; // 상품 배열 반환
+*/
+
+// ============================================================
+// ① 카테고리별 상품명 메타 — generateDummy보다 반드시 먼저 선언
+// ============================================================
+const CATEGORY_META = {
+  electronic: { names: ['무선이어폰','스마트워치','블루투스스피커','보조배터리','노트북거치대','USB허브','웹캠 HD','마우스패드','무선충전기','태블릿케이스'], color: '0d47a1' },
+  beauty:     { names: ['수분크림','선크림 SPF50+','에센스','마스크팩','비타민C세럼','클렌징폼','토너패드','아이크림','BB쿠션','립밤'], color: 'e91e63' },
+  diet:       { names: ['단백질쉐이크','다이어트보조제','저칼로리간식','이너뷰티젤리','콜라겐드링크','그린스무디','식이섬유','대사촉진티','체중감량환','저당쿠키'], color: '4caf50' },
+  health:     { names: ['종합비타민','오메가3','유산균','루테인','마그네슘','철분제','칼슘','아연','코엔자임Q10','홍삼정'], color: 'ff9800' },
+  kitchen:    { names: ['에어프라이어','전기냄비','믹서기','전기그릴','커피메이커','와플메이커','스팀청소기','식기건조대','도마세트','칼세트'], color: '795548' },
+  fashion:    { names: ['캐주얼자켓','슬랙스','기본티셔츠','후드집업','린넨셔츠','데님팬츠','운동화','가방','양말세트','벨트'], color: '607d8b' },
+  sports:     { names: ['요가매트','덤벨세트','폼롤러','저항밴드','스포츠양말','운동장갑','물병','짐백','스쿼트벨트','점프로프'], color: 'f44336' },
+  baby:       { names: ['분유','기저귀','유아수건','아기비누','체온계','이유식','아기의자','유아세제','딸랑이','유아침대가드'], color: 'ffb300' },
+  pet:        { names: ['반려동물사료','간식','패드','샴푸','장난감','목줄','이동가방','급식기','모래','빗'], color: '009688' },
+  home:       { names: ['핸드워시','세탁세제','주방세제','티슈','밀폐용기','욕실청소제','방향제','수납함','행거','청소포'], color: '3f51b5' },
+  food:       { names: ['참기름','들기름','천연간장','유기농현미','저당잼','원두커피','그래놀라','견과류세트','건강음료','프리미엄김'], color: '8bc34a' },
+  all:        { names: ['인기상품','베스트아이템','추천상품','핫딜상품','오늘의상품','특가상품','신상품','랭킹1위','리뷰왕','가성비끝판왕'], color: '616161' },
+};
+
+// ============================================================
+// ② 더미 데이터 생성 함수 — CATEGORY_META 다음, DUMMY_PRODUCTS 이전
+// ============================================================
+function generateDummy(platform, count, category = 'all') {
+  const meta = CATEGORY_META[category] || CATEGORY_META['all'];
+  return Array.from({ length: count }, (_, i) => {
+    const basePrice = Math.floor(Math.random() * 80000) + 8000;
+    const discountRate = Math.random() > 0.4 ? Math.floor(Math.random() * 45) + 5 : 0;
+    const salePrice = discountRate ? Math.round(basePrice * (1 - discountRate / 100) / 100) * 100 : basePrice;
+    const name = meta.names[i % meta.names.length];
+    const seed = encodeURIComponent(name + i + platform);
+    return {
+      rank: i + 1,
+      name: `[${platform === 'coupang' ? '쿠팡' : '쇼핑커넥터'}] ${name} ${i < 3 ? '프리미엄' : i < 7 ? '인기' : ''} ${i + 1}위`,
+      image: `https://picsum.photos/seed/${seed}/300/300`,
+      originalPrice: discountRate ? basePrice : null,
+      price: salePrice,
+      discount: discountRate,
+      rating: +(4.0 + Math.random() * 0.9).toFixed(1),
+      reviews: Math.floor(Math.random() * 8000) + 50,
+      sales: Math.floor(Math.random() * 50000) + 100,
+      badge: i === 0 ? 'BEST' : i < 3 ? 'HOT' : i < 6 ? 'NEW' : null,
+      platform,
+      // ★ 여기에 실제 제휴 링크를 입력하세요
+      link: platform === 'coupang'
+        ? `https://link.coupang.com/a/YOUR_COUPANG_KEY?itemId=YOUR_ITEM_ID_${i}`
+        : `https://shopping-connector.com/YOUR_CONNECTOR_KEY?productId=YOUR_PRODUCT_ID_${i}`
+    };
+  });
+}
+
+// ============================================================
+// ③ 더미 데이터 객체 — generateDummy 함수 선언 이후에 호출해야 에러 없음
+// ============================================================
+const DUMMY_PRODUCTS = {
+  coupang: {
+    all: generateDummy('coupang', 20),
+    electronic: generateDummy('coupang', 20, 'electronic'),
+    beauty: generateDummy('coupang', 20, 'beauty'),
+    diet: generateDummy('coupang', 20, 'diet'),
+    health: generateDummy('coupang', 20, 'health'),
+    kitchen: generateDummy('coupang', 20, 'kitchen'),
+    fashion: generateDummy('coupang', 20, 'fashion'),
+    sports: generateDummy('coupang', 20, 'sports'),
+    baby: generateDummy('coupang', 20, 'baby'),
+    pet: generateDummy('coupang', 20, 'pet'),
+    home: generateDummy('coupang', 20, 'home'),
+    food: generateDummy('coupang', 20, 'food'),
+  },
+  connector: {
+    all: generateDummy('connector', 20),
+    electronic: generateDummy('connector', 20, 'electronic'),
+    beauty: generateDummy('connector', 20, 'beauty'),
+    diet: generateDummy('connector', 20, 'diet'),
+    health: generateDummy('connector', 20, 'health'),
+    kitchen: generateDummy('connector', 20, 'kitchen'),
+    fashion: generateDummy('connector', 20, 'fashion'),
+    sports: generateDummy('connector', 20, 'sports'),
+    baby: generateDummy('connector', 20, 'baby'),
+    pet: generateDummy('connector', 20, 'pet'),
+    home: generateDummy('connector', 20, 'home'),
+    food: generateDummy('connector', 20, 'food'),
+  }
+};
+
+/* ============================================================
+   앱 상태
+   ============================================================ */
+let currentCategory = 'all';
+let currentSort = 'popular';
+let currentTab = 0;
+
+/* ============================================================
+   초기화
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  buildCategories();
+  buildFeatured();
+  render();
+});
+
+// 카테고리 탭 생성
+function buildCategories() {
+  const wrap = document.getElementById('categoryScroll');
+  wrap.innerHTML = CATEGORIES.map(c => `
+    <button class="cat-btn ${c.id === 'all' ? 'active' : ''}"
+      onclick="setCategory(this,'${c.id}')">${c.label}</button>
+  `).join('');
+}
+
+// 오늘의 추천 (상위 5개 랜덤)
+function buildFeatured() {
+  const scroll = document.getElementById('featuredScroll');
+  const all = [...DUMMY_PRODUCTS.coupang.all, ...DUMMY_PRODUCTS.connector.all]
+    .sort(() => Math.random() - 0.5).slice(0, 6);
+  scroll.innerHTML = all.map(p => `
+    <a class="featured-card" href="${p.link}" target="_blank" rel="noopener sponsored">
+      <img class="featured-img" src="${p.image}" alt="${p.name}" loading="lazy"
+        onerror="this.src='https://picsum.photos/200/150?grayscale'" />
+      <div class="featured-body">
+        <div class="name">${p.name}</div>
+        <div class="price">${p.price.toLocaleString()}원</div>
+        <div class="sub">${p.platform === 'coupang' ? '쿠팡' : '쇼핑커넥터'} · ⭐ ${p.rating}</div>
+      </div>
+    </a>
+  `).join('');
+}
+
+/* ============================================================
+   렌더링
+   ============================================================ */
+async function render() {
+  showSkeleton('coupangGrid');
+  showSkeleton('connectorGrid');
+  showSkeleton('allCoupangGrid');
+  showSkeleton('allConnectorGrid');
+
+  // 실제 API 연결 시 아래 함수 교체
+  const coupang = getProducts('coupang', currentCategory, currentSort);
+  const connector = getProducts('connector', currentCategory, currentSort);
+
+  // 약간의 딜레이로 로딩 UX 연출 (API 연결 시 제거 가능)
+  await sleep(350);
+
+  renderGrid('coupangGrid', coupang, 'coupang');
+  renderGrid('connectorGrid', connector, 'connector');
+  renderGrid('allCoupangGrid', coupang, 'coupang');
+  renderGrid('allConnectorGrid', connector, 'connector');
+
+  document.getElementById('coupangCount').textContent = coupang.length + '개';
+  document.getElementById('connectorCount').textContent = connector.length + '개';
+}
+
+// 상품 데이터 가져오기 (더미 → 실제 API 교체 포인트)
+function getProducts(platform, category, sort) {
+  let products = [...(DUMMY_PRODUCTS[platform][category] || DUMMY_PRODUCTS[platform]['all'])];
+
+  // 정렬
+  if (sort === 'price')    products.sort((a, b) => a.price - b.price);
+  else if (sort === 'review')  products.sort((a, b) => b.reviews - a.reviews);
+  else if (sort === 'sales')   products.sort((a, b) => b.sales - a.sales);
+  else if (sort === 'discount') products.sort((a, b) => b.discount - a.discount);
+  // popular = 기본 rank 순
+
+  return products.slice(0, 20);
+}
+
+// 그리드 렌더링
+function renderGrid(gridId, products, platform) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = products.map((p, idx) => {
+    const isConnector = platform === 'connector';
+    const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-other';
+    const badgeHtml = p.badge
+      ? `<div class="best-badge ${p.badge === 'HOT' ? 'hot' : p.badge === 'NEW' ? 'new' : ''}">${p.badge}</div>` : '';
+    const discHtml = p.discount
+      ? `<div class="discount-overlay">-${p.discount}%</div>` : '';
+    const origHtml = p.originalPrice
+      ? `<span class="price-original">${p.originalPrice.toLocaleString()}원</span>` : '';
+    const starsHtml = '★'.repeat(Math.round(p.rating)) + '☆'.repeat(5 - Math.round(p.rating));
+    return `
+    <a class="product-card ${isConnector ? 'connector' : ''}"
+       href="${p.link}" target="_blank" rel="noopener sponsored"
+       style="animation-delay:${idx * 0.03}s">
+      <div class="thumb-wrap">
+        <img src="${p.image}" alt="${p.name}" loading="lazy"
+          onerror="this.src='https://picsum.photos/300/300?grayscale'" />
+        <div class="rank-badge ${rankClass}">${idx + 1}</div>
+        ${badgeHtml}
+        ${discHtml}
+      </div>
+      <div class="card-body">
+        <div class="product-name">${p.name}</div>
+        <div class="price-row">
+          ${origHtml}
+          <span class="price-sale ${isConnector ? 'connector' : ''}">${p.price.toLocaleString()}원</span>
+        </div>
+        <div class="rating-row">
+          <span class="stars">${starsHtml}</span>
+          <span class="rating-num">${p.rating} (${p.reviews.toLocaleString()})</span>
+        </div>
+        <div class="buy-btn ${isConnector ? 'connector-btn' : ''}">구매하러 가기 →</div>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+// 스켈레톤 표시
+function showSkeleton(gridId) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = Array(8).fill(`
+    <div class="skeleton-card">
+      <div class="thumb-wrap skeleton sk-img"></div>
+      <div class="sk-body">
+        <div class="skeleton sk-line medium"></div>
+        <div class="skeleton sk-line short"></div>
+        <div class="skeleton sk-btn"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   이벤트 핸들러
+   ============================================================ */
+function setCategory(btn, id) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCategory = id;
+  render();
+  buildFeatured();
+}
+
+function setSort(btn, sort) {
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentSort = sort;
+  render();
+}
+
+function switchTab(idx, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab' + idx).classList.add('active');
+  currentTab = idx;
+}
+
+// 유틸
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
